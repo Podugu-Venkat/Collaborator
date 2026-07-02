@@ -3,11 +3,7 @@
 import { signOut } from 'next-auth/react';
 import { useState } from 'react';
 
-interface UserMenuProps {
-  userName?: string;
-}
-
-export default function UserMenu({ userName = 'User' }: UserMenuProps) {
+export default function UserMenu({ userName = 'User' }) {
   const [open, setOpen] = useState(false);
 
   const initials = userName

@@ -3,15 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-interface Document {
-  _id: string;
-  title: string;
-  tags: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-const getTagColor = (tag: string) => {
+const getTagColor = (tag) => {
   const colors = [
     'bg-violet-950/40 text-violet-300 border-violet-800/50 hover:bg-violet-900/30',
     'bg-indigo-950/40 text-indigo-300 border-indigo-800/50 hover:bg-indigo-900/30',
@@ -30,11 +22,11 @@ const getTagColor = (tag: string) => {
 };
 
 export default function DocumentList() {
-  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [editingDocId, setEditingDocId] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState(null);
+  const [editingDocId, setEditingDocId] = useState(null);
   const [newTagText, setNewTagText] = useState('');
 
   useEffect(() => {
@@ -57,7 +49,7 @@ export default function DocumentList() {
     }
   };
 
-  const handleDeleteDocument = async (id: string) => {
+  const handleDeleteDocument = async (id) => {
     if (!confirm('Are you sure you want to delete this document?')) {
       return;
     }
@@ -78,7 +70,7 @@ export default function DocumentList() {
     }
   };
 
-  const handleAddTag = async (docId: string) => {
+  const handleAddTag = async (docId) => {
     const trimmedTag = newTagText.trim().toLowerCase();
     if (!trimmedTag) return;
 
@@ -113,7 +105,7 @@ export default function DocumentList() {
     }
   };
 
-  const handleRemoveTag = async (docId: string, tagToRemove: string) => {
+  const handleRemoveTag = async (docId, tagToRemove) => {
     const doc = documents.find((d) => d._id === docId);
     if (!doc) return;
 

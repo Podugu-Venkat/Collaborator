@@ -4,45 +4,28 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { getSocket } from '@/lib/socket';
 import { parseMarkdown } from '@/lib/markdown';
 
-interface TextEditorProps {
-  documentId: string;
-  initialContent: string;
-  userId: string;
-  userName: string;
-  documentTitle?: string;
-}
-
-interface ChatMessage {
-  id: string;
-  text: string;
-  senderId: string;
-  senderName: string;
-  timestamp: string;
-}
-
 export default function TextEditor({
   documentId,
   initialContent,
   userId,
   userName,
   documentTitle = 'Document',
-}: TextEditorProps) {
+}) {
   const [content, setContent] = useState(initialContent);
-  const [activeUsers, setActiveUsers] = useState<string[]>([]);
+  const [activeUsers, setActiveUsers] = useState([]);
   const [saving, setSaving] = useState(false);
   
   // New feature states
-  const [mode, setMode] = useState<'edit' | 'split' | 'preview'>('edit');
+  const [mode, setMode] = useState('edit');
   const [showChat, setShowChat] = useState(false);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [showExportMenu, setShowExportMenu] = useState(false);
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaRef = useRef(null);
   const socketRef = useRef(getSocket());
-  const debounceTimerRef = useRef<NodeJS.Timeout>();
-  const saveTimerRef = useRef<NodeJS.Timeout>();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const saveTimerRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
   useEffect(() => {
     const socket = socketRef.current;
@@ -55,28 +38,28 @@ export default function TextEditor({
     });
 
     // Listen for updates from other users
-    socket.on('receive-update', ({ content: newContent }: { content: string; userId: string }) => {
+    socket.on('receive-update', ({ content: newContent }) => {
       setContent(newContent);
     });
 
     // Listen for active users list
-    socket.on('active-users', (users: string[]) => {
+    socket.on('active-users', (users) => {
       setActiveUsers(users);
     });
 
     // Listen for user joined event
-    socket.on('user-joined', ({ userId: newUserId, userName: newUserName }: { userId: string; userName: string }) => {
+    socket.on('user-joined', ({ userId: newUserId, userName: newUserName }) => {
       console.log(`${newUserName} joined the document`);
       setActiveUsers((prev) => [...new Set([...prev, newUserId])]);
     });
 
     // Listen for user left event
-    socket.on('user-left', ({ userId: leftUserId }: { userId: string }) => {
+    socket.on('user-left', ({ userId: leftUserId }) => {
       setActiveUsers((prev) => prev.filter((id) => id !== leftUserId));
     });
 
     // Listen for chat messages
-    socket.on('receive-chat-message', (message: ChatMessage) => {
+    socket.on('receive-chat-message', (message) => {
       setChatMessages((prev) => [...prev, message]);
     });
 
@@ -103,29 +86,22 @@ export default function TextEditor({
   }, [chatMessages, showChat]);
 
   const handleContentChange = useCallback(
-    (newContent: string) => {
+    (newContent) => {
       setContent(newContent);
 
-      // Clear existing debounce timer
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      // Debounce socket emit
-      debounceTimerRef.current = setTimeout(() => {
-        socketRef.current.emit('update-content', {
-          documentId,
-          content: newContent,
-          userId,
-        });
-      }, 300);
+      // Broadcast immediately so everyone sees the latest text right away.
+      socketRef.current.emit('update-content', {
+        documentId,
+        content: newContent,
+        userId,
+      });
 
       // Clear existing save timer
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
 
-      // Auto-save to database every 5 seconds
+      // Auto-save to database after a brief pause.
       saveTimerRef.current = setTimeout(async () => {
         setSaving(true);
         try {
@@ -139,12 +115,12 @@ export default function TextEditor({
         } finally {
           setSaving(false);
         }
-      }, 5000);
+      }, 1000);
     },
     [documentId, userId]
   );
 
-  const sendChatMessage = (e: React.FormEvent) => {
+  const sendChatMessage = (e) => {
     e.preventDefault();
     const trimmedInput = chatInput.trim();
     if (!trimmedInput) return;
@@ -158,7 +134,7 @@ export default function TextEditor({
     setChatInput('');
   };
 
-  const handleExport = (format: 'md' | 'txt') => {
+  const handleExport = (format) => {
     const fileType = format === 'md' ? 'text/markdown' : 'text/plain';
     const fileExtension = format === 'md' ? '.md' : '.txt';
     const blob = new Blob([content], { type: fileType });

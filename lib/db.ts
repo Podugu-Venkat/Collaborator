@@ -2,7 +2,14 @@ import mongoose from 'mongoose';
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/collab-editor';
 
-let cached = global.mongoose || { conn: null, promise: null };
+const globalForMongoose = globalThis as typeof globalThis & {
+  mongoose?: {
+    conn: typeof mongoose | null;
+    promise: Promise<typeof mongoose> | null;
+  };
+};
+
+let cached = globalForMongoose.mongoose || { conn: null, promise: null };
 
 async function dbConnect() {
   if (cached.conn) {
@@ -25,6 +32,8 @@ async function dbConnect() {
     cached.promise = null;
     throw e;
   }
+
+  globalForMongoose.mongoose = cached;
 
   return cached.conn;
 }

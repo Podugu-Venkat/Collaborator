@@ -4,11 +4,7 @@ import dbConnect, { Document } from '@/lib/db';
 import TextEditor from '@/components/editor/text-editor';
 import Link from 'next/link';
 
-interface DocumentPageProps {
-  params: Promise<{ id: string }>;
-}
-
-export default async function DocumentPage({ params }: DocumentPageProps) {
+export default async function DocumentPage({ params }) {
   const { id } = await params;
   const session = await auth();
 
